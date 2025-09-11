@@ -28,7 +28,7 @@ Project data todo untuk test seleksi Backend Developer
     b. minio.exe server C:\minio\data --console-address ":9001"
 
 ### 2. Clone Repository
-- git clone https://github.com/username/project-name.git
+- git clone https://github.com/ekdiattan/dynamic-talenta-navigator.git
 - cd project-name
 - composer install
 - cp .env.example .env
