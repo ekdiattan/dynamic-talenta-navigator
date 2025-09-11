@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Modules\Todo\Services;
+
 use App\Modules\Todo\Repositories\TodoRepository;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +15,7 @@ class TodoService
     {
         $this->repository = $repository;
     }
-    
+
     public function index()
     {
         return $this->repository->all();
@@ -33,10 +34,10 @@ class TodoService
     public function update($request, $id)
     {
         $this->repository->update($request->all(), $id);
-        
+
         return $this->repository->find($id);
     }
-    
+
     public function destroy($id)
     {
         return $this->repository->delete($id);
@@ -73,11 +74,15 @@ class TodoService
         ]);
 
         $fileName = 'todos_report_' . time() . '.xlsx';
-
-        Excel::store(new TodoExport($filters), 'exports/' . $fileName, 'public');
-
-        $downloadUrl = Storage::url('exports/' . $fileName);
+        $filePath = 'exports/' . $fileName;
         
+        Excel::store(new TodoExport($filters), $filePath, 'minio');
+
+        $downloadUrl = Storage::disk('minio')->temporaryUrl(
+            $filePath,
+            now()->addMinutes(30)
+        );
+
         return [
             'download_url' => $downloadUrl
         ];
