@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Modules\Todo\Requests;
-
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateTodoRequest extends FormRequest
@@ -10,7 +9,8 @@ class CreateTodoRequest extends FormRequest
      * Determine if the Todo is authorized to make this request.
      *
      * @return bool
-     */
+    */
+
     public function authorize()
     {
         return true;
@@ -20,12 +20,17 @@ class CreateTodoRequest extends FormRequest
      * Get the validation rules that apply to the request.
      *
      * @return array
-     */
+    */
 
     public function rules()
     {
         return [
-            
+            'title' => 'string|required',
+            'assignee' => 'string|nullable',
+            'due_date' => 'required|after:now',
+            'time_tracked' => 'integer|nullable',
+            'status' => 'string|nullable',
+            'priority' => 'string|nullable'
         ];
     }
 }

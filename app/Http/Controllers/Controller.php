@@ -2,99 +2,115 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ExcelValidationException;
+use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Eloquent\RelationNotFoundException;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Validation\UnauthorizedException;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
-abstract class Controller
+class Controller extends BaseController
 {
+    use AuthorizesRequests, ValidatesRequests;
+
     /**
-     * Success response method.
+     * successResponse
      *
-     * @param mixed $data
-     * @param string $message
-     * @param int $code
-     * @return JsonResponse
+     * @param  mixed  $data
      */
-    protected function successResponse($data = null, string $message = '', int $code = Response::HTTP_OK): JsonResponse
+    public function successResponse($data, int $code = 200): JsonResponse
     {
-        return response()->json([
-            'success' => true,
-            'message' => $message,
-            'data' => $data,
-        ], $code);
+        if ($data instanceof LengthAwarePaginator) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Request successfully processed',
+                'data' => [
+                    'items' => $data->items(),
+                    'pagination' => [
+                        'total' => $data->total(),
+                        'per_page' => $data->perPage(),
+                        'current_page' => $data->currentPage(),
+                        'last_page' => $data->lastPage(),
+                        'from' => $data->firstItem(),
+                        'to' => $data->lastItem(),
+                        'links' => [
+                            'prev' => $data->previousPageUrl(),
+                            'next' => $data->nextPageUrl(),
+                        ],
+                        'path' => $data->path(),
+                    ],
+                ],
+            ])->setStatusCode($code);
+        } else {
+            return response()->json([
+                'success' => true,
+                'message' => 'Request successfully processed',
+                'data' => $data,
+            ])->setStatusCode($code);
+        }
     }
-    
-    /**
-     * Error response method.
-     *
-     * @param string $message
-     * @param int $code
-     * @param mixed $errors
-     * @return JsonResponse
-     */
-    
-    protected function errorResponse(string $message = '', int $code = Response::HTTP_BAD_REQUEST, $errors = null): JsonResponse
+
+    public function errorResponse(string $message, mixed $data = null): JsonResponse
     {
-        return response()->json([
+        if (str_contains($message, 'Call to undefined relationship')) {
+            $data = new RelationNotFoundException($message);
+        }
+
+        $response = [
             'success' => false,
             'message' => $message,
-            'errors' => $errors,
-        ], $code);
-    }
+        ];
 
-    /**
-     * Not found response method.
-     *
-     * @param string $message
-     * @return JsonResponse
-     */
-    protected function notFoundResponse(string $message = 'Resource not found'): JsonResponse
-    {
-        return $this->errorResponse($message, Response::HTTP_NOT_FOUND);
-    }
+        $data = $data ?? new Exception($message);
 
-    /**
-     * Unauthorized response method.
-     *
-     * @param string $message
-     * @return JsonResponse
-     */
-    protected function unauthorizedResponse(string $message = 'Unauthorized'): JsonResponse
-    {
-        return $this->errorResponse($message, Response::HTTP_UNAUTHORIZED);
-    }
+        switch ($data) {
+            case $data instanceof ModelNotFoundException:
+                $code = Response::HTTP_NOT_FOUND;
+                break;
+            case $data instanceof ValidationException:
+                $code = Response::HTTP_BAD_REQUEST;
+                break;
+            case $data instanceof UnauthorizedException:
+                $code = Response::HTTP_UNAUTHORIZED;
+                break;
+            // case $data instanceof ExcelValidationException:
+            //     $code = Response::HTTP_BAD_REQUEST;
+            //     break;
+            case $data instanceof BadRequestHttpException:
+                $code = Response::HTTP_BAD_REQUEST;
+                break;
+            // case $data instanceof InvalidEnumMemberException:
+            //     $code = Response::HTTP_NOT_FOUND;
+            //     break;
+            case $data instanceof RelationNotFoundException:
+                $code = Response::HTTP_BAD_REQUEST;
+                break;
+            default:
+                $code = Response::HTTP_INTERNAL_SERVER_ERROR;
+                break;
+        }
 
-    /**
-     * Forbidden response method.
-     *
-     * @param string $message
-     * @return JsonResponse
-     */
-    protected function forbiddenResponse(string $message = 'Forbidden'): JsonResponse
-    {
-        return $this->errorResponse($message, Response::HTTP_FORBIDDEN);
-    }
+        if ($data instanceof ValidationException) {
+            $response['errors'] = $data->errors();
+        }
 
-    /**
-     * Validation error response method.
-     *
-     * @param mixed $errors
-     * @param string $message
-     * @return JsonResponse
-     */
-    protected function validationErrorResponse($errors, string $message = 'Validation errors'): JsonResponse
-    {
-        return $this->errorResponse($message, Response::HTTP_UNPROCESSABLE_ENTITY, $errors);
-    }
+        if (env('APP_DEBUG') && $data) {
+            $response['data'] = [
+                'message' => $data->getMessage(),
+                'file' => $data->getFile(),
+                'line' => $data->getLine(),
+                'trace' => $data->getTrace(),
+            ];
+        }
 
-    /**
-     * Internal error response method.
-     *
-     * @param string $message
-     * @return JsonResponse
-     */
-    protected function internalErrorResponse(string $message = 'Internal Server Error'): JsonResponse
-    {
-        return $this->errorResponse($message, Response::HTTP_INTERNAL_SERVER_ERROR);
+        return response()->json($response)->setStatusCode($code);
     }
 }

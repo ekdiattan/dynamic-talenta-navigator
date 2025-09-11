@@ -8,7 +8,8 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
-     */
+    */
+    
     public function up(): void
     {
         // Schema::create('users', function (Blueprint $table) {
@@ -27,14 +28,27 @@ return new class extends Migration
         //     $table->timestamp('created_at')->nullable();
         // });
 
-        // Schema::create('sessions', function (Blueprint $table) {
-        //     $table->string('id')->primary();
-        //     $table->foreignId('user_id')->nullable()->index();
-        //     $table->string('ip_address', 45)->nullable();
-        //     $table->text('user_agent')->nullable();
-        //     $table->longText('payload');
-        //     $table->integer('last_activity')->index();
-        // });
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->foreignId('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
+        });
+
+        Schema::create('todos', function (Blueprint $table) {
+            $table->id();
+            $table->string('title'); 
+            $table->string('assignee')->nullable();
+            $table->date('due_date');
+            $table->decimal('time_tracked', 10, 2)->default(0);
+            $table->enum('status', ['pending', 'open', 'in_progress', 'completed'])
+                  ->default('pending'); 
+            $table->enum('priority', ['low', 'medium', 'high']);
+            $table->timestamps(); 
+            $table->softDeletes();
+        });
     }
 
     /**
@@ -44,6 +58,7 @@ return new class extends Migration
     {
         // Schema::dropIfExists('users');
         // Schema::dropIfExists('password_reset_tokens');
-        // Schema::dropIfExists('sessions');
+        Schema::dropIfExists('sessions');
+        Schema::dropIfExists('tasks');
     }
 };

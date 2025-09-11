@@ -8,7 +8,7 @@ class Todo extends Model
 {
     use SoftDeletes;
     
-    protected $table = 'todo';
+    protected $table = 'todos';
 
     protected $guarded = [];
 

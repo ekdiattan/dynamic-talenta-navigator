@@ -24,38 +24,33 @@ class TodoController extends Controller
 
             $todo = $this->service->index();
 
-            return $this->successResponse(
-                TodoResource::collection($todo),
-                'Todo retrieved successfully'
-            );
         } catch (\Exception $e) {
-            return $this->errorResponse(
-                $e->getMessage(),
-                $e->getCode() ?: 400
-            );
-        }
-    }
 
+           return $this->errorResponse($e->getMessage());
+        }
+
+        return $this->successResponse(
+            TodoResource::collection($todo)
+        );
+    }
+    
     public function store(CreateTodoRequest $request)
     {
         try {
 
             DB::beginTransaction();
             $todo = $this->service->store($request);
+
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse(
-                $e->getMessage(),
-                $e->getCode() ?: 400
-            );
+            return $this->errorResponse($e->getMessage());
+
         }
 
         DB::commit();
         return $this->successResponse(
             new TodoResource($todo),
-            'Todo created successfully',
-            201
         );
     }
 
@@ -65,20 +60,11 @@ class TodoController extends Controller
 
             $todo = $this->service->show($id);
         } catch (\Exception $e) {
-
-            if ($e->getCode() === 404) {
-                return $this->notFoundResponse($e->getMessage());
-            }
-
-            return $this->errorResponse(
-                $e->getMessage(),
-                $e->getCode() ?: 400
-            );
+            return $this->errorResponse($e->getMessage());
         }
 
         return $this->successResponse(
             new TodoResource($todo),
-            'Todo retrieved successfully'
         );
     }
 
@@ -88,18 +74,12 @@ class TodoController extends Controller
 
             $todo = $this->service->update($request, $id);
         } catch (\Exception $e) {
-            if ($e->getCode() === 404) {
-                return $this->notFoundResponse($e->getMessage());
-            }
-            return $this->errorResponse(
-                $e->getMessage(),
-                $e->getCode() ?: 400
-            );
+
+            return $this->errorResponse($e->getMessage());
         }
 
         return $this->successResponse(
-            new TodoResource($todo),
-            'Todo updated successfully'
+            new TodoResource($todo)
         );
     }
 
@@ -108,18 +88,12 @@ class TodoController extends Controller
         try {
             $this->service->destroy($id);
         } catch (\Exception $e) {
-            if ($e->getCode() === 404) {
-                return $this->notFoundResponse($e->getMessage());
-            }
-            return $this->errorResponse(
-                $e->getMessage(),
-                $e->getCode() ?: 400
-            );
+
+            return $this->errorResponse($e->getMessage());
         }
 
         return $this->successResponse(
-            null,
-            'Todo deleted successfully'
+            new TodoResource($id)
         );
     }
 }
