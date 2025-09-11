@@ -27,10 +27,10 @@ class CreateTodoRequest extends FormRequest
         return [
             'title' => 'string|required',
             'assignee' => 'string|nullable',
-            'due_date' => 'required|after:now',
+            'due_date' => 'date|required|after:now',
             'time_tracked' => 'integer|nullable',
-            'status' => 'string|nullable',
-            'priority' => 'string|nullable'
+            'status' => 'string|nullable|in:pending,open,in_progress,completed',
+            'priority' => 'string|nullable|in:low,medium,high',
         ];
     }
 }

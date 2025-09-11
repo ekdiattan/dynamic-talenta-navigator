@@ -2,6 +2,9 @@
 
 namespace App\Modules\Todo\Services;
 use App\Modules\Todo\Repositories\TodoRepository;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Storage;
+use App\Modules\Todo\Exports\TodoExport;
 
 class TodoService
 {
@@ -37,5 +40,46 @@ class TodoService
     public function destroy($id)
     {
         return $this->repository->delete($id);
+    }
+
+    public function chart($request)
+    {
+        switch ($request->type) {
+            case 'status':
+                return ['status_summary' => $this->repository->groupByStatus()];
+                break;
+            case 'priority':
+                return ['priority_summary' => $this->repository->groupByPriority()];
+            case 'assignee':
+                return ['assignee_summary' => $this->repository->groupByAssignee()];
+                break;
+            default:
+                return $this->repository->all();
+                break;
+        }
+    }
+
+    public function export($request)
+    {
+        $filters = $request->only([
+            'title',
+            'assignee',
+            'start',
+            'end',
+            'min',
+            'max',
+            'status',
+            'priority'
+        ]);
+
+        $fileName = 'todos_report_' . time() . '.xlsx';
+
+        Excel::store(new TodoExport($filters), 'exports/' . $fileName, 'public');
+
+        $downloadUrl = Storage::url('exports/' . $fileName);
+        
+        return [
+            'download_url' => $downloadUrl
+        ];
     }
 }
