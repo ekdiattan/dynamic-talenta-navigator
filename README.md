@@ -24,8 +24,8 @@ Project data todo untuk test seleksi Backend Developer
 - Unduh file MinIO untuk Windows dari https://min.io/download#/windows
 - Extract file minio.exe ke folder contoh C:\minio.
 - Buka Command Prompt atau PowerShell, lalu jalankan :
-    a. cd C:\minio
-    b. minio.exe server C:\minio\data --console-address ":9001"
+    -- cd C:\minio
+    -- minio.exe server C:\minio\data --console-address ":9001"
 
 ### 2. Clone Repository
 - git clone https://github.com/ekdiattan/dynamic-talenta-navigator.git
